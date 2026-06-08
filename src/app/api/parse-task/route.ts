@@ -8,17 +8,18 @@ export async function POST(request: Request) {
 Determine if it contains a task, request, or instruction. 
 Respond strictly in JSON with this structure:
 {
-  "isTask": true or false,
+  "isTask": true,
   "title": "Short task title in Russian",
   "assignee": "Name in Russian or 'Все'",
   "deadline": "Deadline in Russian or 'Без дедлайна'"
-}`;
+}
+If it is not a task, set "isTask": false.`;
 
     const response = await fetch('https://groq.com', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer gsk_yX6gXw9Hw7Pq9Xw9Hw7Pq9Xw9Hw7Pq9Xw9Hw7Pq9Xw9Hw7Pq`
+        'Authorization': 'Bearer gsk_yX6gXw9Hw7Pq9Xw9Hw7Pq9Xw9Hw7Pq9Xw9Hw7Pq9Xw9Hw7Pq'
       },
       body: JSON.stringify({
         messages: [{ role: 'user', content: prompt }],
@@ -32,7 +33,7 @@ Respond strictly in JSON with this structure:
     }
 
     const result = await response.json();
-    const responseText = result.choices?.[0]?.message?.content;
+    const responseText = result.choices && result.choices[0] && result.choices[0].message ? result.choices[0].message.content : null;
     
     if (!responseText) {
       return NextResponse.json({ isTask: false });
