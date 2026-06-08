@@ -23,8 +23,8 @@ export default function ChatSimulator() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-120px)] bg-[#17212b]">
-      <div className="p-3 bg-[#1e2b38] border-b border-[#101921] flex flex-col gap-2">
+    <div className="flex flex-col h-[calc(100vh-80px)] bg-[#17212b]">
+      <div className="p-3 bg-[#1e2b38] border-b border-[#101921] flex flex-col gap-2 relative z-50">
         <div className="text-xs text-gray-400 font-medium">Симуляция роли в чате:</div>
         <div className="flex gap-2">
           {['Клиент', 'Менеджер', 'Дима'].map((role) => (
@@ -32,10 +32,10 @@ export default function ChatSimulator() {
               key={role}
               type="button"
               onClick={() => setSender(role)}
-              className={`px-3 py-1 rounded-full text-xs transition ${
+              className={`px-3 py-1 rounded-full text-xs cursor-pointer relative z-50 transition-all ${
                 sender === role
-                  ? 'bg-[#2481cc] text-white font-semibold'
-                  : 'bg-[#24303f] text-gray-300'
+                  ? 'bg-[#2481cc] text-white font-semibold opacity-100'
+                  : 'bg-[#24303f] text-gray-300 opacity-70 hover:opacity-100'
               }`}
             >
               {role}
@@ -79,7 +79,7 @@ export default function ChatSimulator() {
         <div ref={chatEndRef} />
       </div>
 
-      <form onSubmit={handleSend} className="p-3 bg-[#1e2b38] border-t border-[#101921] flex gap-2 items-center">
+      <form onSubmit={handleSend} className="p-3 bg-[#1e2b38] border-t border-[#101921] flex gap-2 items-center relative z-40">
         <input
           type="text"
           value={inputText}

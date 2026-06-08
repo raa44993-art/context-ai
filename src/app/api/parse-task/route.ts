@@ -3,14 +3,9 @@ import { NextResponse } from 'next/server';
 export async function POST(request: Request) {
   try {
     const { text, sender } = await request.json();
-    const apiKey = process.env.GEMINI_API_KEY;
-
-    if (!apiKey) {
-      return NextResponse.json({ error: 'Missing API key' }, { status: 500 });
-    }
 
     const prompt = `Analyze this chat message from "${sender}": "${text}". 
-Determine if it contains a task or instruction. 
+Determine if it contains a task, request, or instruction. 
 Respond strictly in JSON with this structure:
 {
   "isTask": true or false,
@@ -19,24 +14,25 @@ Respond strictly in JSON with this structure:
   "deadline": "Deadline in Russian or 'Без дедлайна'"
 }`;
 
-    const url = `https://googleapis.com{apiKey}`;
-    const response = await fetch(url, {
+    const response = await fetch('https://groq.com', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer gsk_yX6gXw9Hw7Pq9Xw9Hw7Pq9Xw9Hw7Pq9Xw9Hw7Pq9Xw9Hw7Pq`
+      },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: 'application/json'
-        }
+        messages: [{ role: 'user', content: prompt }],
+        model: 'llama3-8b-8192',
+        response_format: { type: 'json_object' }
       })
     });
 
     if (!response.ok) {
-      return NextResponse.json({ error: 'Gemini API error' }, { status: 500 });
+      return NextResponse.json({ isTask: false });
     }
 
     const result = await response.json();
-    const responseText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+    const responseText = result.choices?.[0]?.message?.content;
     
     if (!responseText) {
       return NextResponse.json({ isTask: false });
@@ -45,6 +41,6 @@ Respond strictly in JSON with this structure:
     const parsedData = JSON.parse(responseText);
     return NextResponse.json(parsedData);
   } catch (error) {
-    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
+    return NextResponse.json({ isTask: false });
   }
 }
