@@ -7,7 +7,7 @@ import { parseMessageToTask } from '@/lib/mock-ai';
 interface AppContextType {
   messages: ChatMessage[];
   tasks: Task[];
-  addMessage: (sender: string, text: string) => void;
+  addMessage: (sender: string, text: string) => Promise<void>;
   updateTaskStatus: (id: string, status: Task['status']) => void;
 }
 
@@ -29,8 +29,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         setTasks(JSON.parse(savedTasks));
       } else {
         const initialTasks: Task[] = [];
-        messages.forEach(msg => {
-          const parsed = parseMessageToTask(msg.text, msg.sender);
+        messages.forEach(async (msg) => {
+          const parsed = await parseMessageToTask(msg.text, msg.sender);
           if (parsed) initialTasks.push(parsed);
         });
         setTasks(initialTasks);
@@ -50,13 +50,13 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     }
   }, [tasks]);
 
-  const addMessage = (sender: string, text: string) => {
+  const addMessage = async (sender: string, text: string) => {
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const newMsg: ChatMessage = { id: `msg_${Date.now()}`, sender, text, timestamp: time };
     
     setMessages(prev => [...prev, newMsg]);
 
-    const parsedTask = parseMessageToTask(text, sender);
+    const parsedTask = await parseMessageToTask(text, sender);
     if (parsedTask) {
       setTasks(prev => [parsedTask, ...prev]);
     }
