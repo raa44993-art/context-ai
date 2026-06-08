@@ -5,63 +5,69 @@ import { Task, ChatMessage } from '@/lib/types';
 import { parseMessageToTask } from '@/lib/mock-ai';
 
 interface AppContextType {
-  tasks: Task[];
   messages: ChatMessage[];
-  addTask: (task: Task) => void;
-  updateTaskStatus: (id: string, status: Task['status']) => void;
+  tasks: Task[];
   addMessage: (sender: string, text: string) => void;
+  updateTaskStatus: (id: string, status: Task['status']) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
-  const [tasks, setTasks] = useState<Task[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([
     { id: '1', sender: 'Клиент', text: 'Дима, переделай главный баннер к четвергу!', timestamp: '12:01' },
     { id: '2', sender: 'Дима', text: 'Принял, сделаю.', timestamp: '12:02' },
-    { id: '3', sender: 'Менеджер', text: 'Надо выставить счет до вечера для ООО Вектор', timestamp: '12:05' },
+    { id: '3', sender: 'Менеджер', text: 'Надо выставить счет до вечера для ООО Вектор', timestamp: '12:05' }
   ]);
 
-  useEffect(() => {
-    const savedTasks = localStorage.getItem('context_ai_tasks');
-    if (savedTasks) {
-      setTasks(JSON.parse(savedTasks));
-    } else {
-      const initialTasks: Task[] = [];
-      messages.forEach((msg) => {
-        const parsed = parseMessageToTask(msg.text, msg.sender);
-        if (parsed) initialTasks.push(parsed);
-      });
-      setTasks(initialTasks);
-    }
-  }, [messages]);
+  const [tasks, setTasks] = useState<Task[]>([]);
 
   useEffect(() => {
-    if (tasks.length > 0) {
-      localStorage.setItem('context_ai_tasks', JSON.stringify(tasks));
+    try {
+      const savedTasks = localStorage.getItem('context_ai_tasks');
+      if (savedTasks) {
+        setTasks(JSON.parse(savedTasks));
+      } else {
+        const initialTasks: Task[] = [];
+        messages.forEach(msg => {
+          const parsed = parseMessageToTask(msg.text, msg.sender);
+          if (parsed) initialTasks.push(parsed);
+        });
+        setTasks(initialTasks);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      if (tasks.length > 0) {
+        localStorage.setItem('context_ai_tasks', JSON.stringify(tasks));
+      }
+    } catch (e) {
+      console.error(e);
     }
   }, [tasks]);
 
-  const addTask = (task: Task) => setTasks((prev) => [task, ...prev]);
+  const addMessage = (sender: string, text: string) => {
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const newMsg: ChatMessage = { id: `msg_${Date.now()}`, sender, text, timestamp: time };
+    
+    setMessages(prev => [...prev, newMsg]);
 
-  const updateTaskStatus = (id: string, status: Task['status']) => {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)));
+    const parsedTask = parseMessageToTask(text, sender);
+    if (parsedTask) {
+      setTasks(prev => [parsedTask, ...prev]);
+    }
   };
 
-  const addMessage = (sender: string, text: string) => {
-    const newMsg: ChatMessage = {
-      id: `msg_${Date.now()}`,
-      sender,
-      text,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-    setMessages((prev) => [...prev, newMsg]);
-    const parsedTask = parseMessageToTask(text, sender);
-    if (parsedTask) addTask(parsedTask);
+  const updateTaskStatus = (id: string, status: Task['status']) => {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, status } : t));
   };
 
   return (
-    <AppContext.Provider value={{ tasks, messages, addTask, updateTaskStatus, addMessage }}>
+    <AppContext.Provider value={{ messages, tasks, addMessage, updateTaskStatus }}>
       {children}
     </AppContext.Provider>
   );
