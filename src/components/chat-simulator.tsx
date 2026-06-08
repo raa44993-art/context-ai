@@ -2,10 +2,10 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '@/app/providers';
-import { Send, Sparkles, User } from 'lucide-react';
+import { Send, Sparkles } from 'lucide-react';
 
 export default function ChatSimulator() {
-  const { messages, addMessage } = useApp();
+  const { messages, tasks, addMessage } = useApp();
   const [inputText, setInputText] = useState('');
   const [sender, setSender] = useState('Клиент');
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -14,24 +14,25 @@ export default function ChatSimulator() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputText.trim()) return;
-    addMessage(sender, inputText.trim());
+    const textToSend = inputText.trim();
     setInputText('');
+    await addMessage(sender, textToSend);
   };
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="px-4 py-3 border-b border-[#24303f]">
-        <p className="text-xs text-gray-500 mb-2">Симуляция роли в чате:</p>
-        <div className="flex gap-2 flex-wrap">
+    <div className="flex flex-col h-[calc(100vh-120px)] bg-[#17212b]">
+      <div className="p-3 bg-[#1e2b38] border-b border-[#101921] flex flex-col gap-2">
+        <div className="text-xs text-gray-400 font-medium">Симуляция роли в чате:</div>
+        <div className="flex gap-2">
           {['Клиент', 'Менеджер', 'Дима'].map((role) => (
             <button
               key={role}
               type="button"
               onClick={() => setSender(role)}
-              className={`px-3 py-1 rounded-full text-sm transition ${
+              className={`px-3 py-1 rounded-full text-xs transition ${
                 sender === role
                   ? 'bg-[#2481cc] text-white font-semibold'
                   : 'bg-[#24303f] text-gray-300'
@@ -43,24 +44,32 @@ export default function ChatSimulator() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+      <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
         {messages.map((msg) => {
-          const isAiTarget = /(надо|сделай|подготовь|выстави|отправь|переделай|проверь)/i.test(
-            msg.text
-          );
+          const isAiCaptured = tasks.some(task => task.originalMessage === msg.text);
+
           return (
-            <div key={msg.id} className="flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <User className="w-4 h-4 text-gray-500" />
-                <span className="text-sm font-semibold text-[#2481cc]">{msg.sender}</span>
-                <span className="text-xs text-gray-500 ml-auto">{msg.timestamp}</span>
+            <div
+              key={msg.id}
+              className={`flex flex-col max-w-[80%] ${
+                msg.sender === 'Дима' ? 'self-end items-end' : 'self-start items-start'
+              }`}
+            >
+              <div className="text-xs text-gray-400 mb-1 px-1">{msg.sender}</div>
+              <div
+                className={`p-3 rounded-2xl text-sm relative break-words shadow-sm ${
+                  msg.sender === 'Дима'
+                    ? 'bg-[#2b5278] text-white rounded-tr-none'
+                    : 'bg-[#182533] text-white rounded-tl-none'
+                }`}
+              >
+                <div>{msg.text}</div>
+                <div className="text-[10px] text-gray-400 text-right mt-1">{msg.timestamp}</div>
               </div>
-              <div className="bg-[#1e2b38] rounded-lg px-3 py-2 text-sm text-gray-200">
-                {msg.text}
-              </div>
-              {isAiTarget && (
-                <div className="flex items-center gap-1 text-xs text-[#ffb300]">
-                  <Sparkles className="w-3 h-3" />
+              
+              {isAiCaptured && (
+                <div className="flex items-center gap-1 text-[11px] text-[#ffb300] mt-1 px-1 font-medium animate-pulse">
+                  <Sparkles size={12} />
                   AI захват
                 </div>
               )}
@@ -70,19 +79,19 @@ export default function ChatSimulator() {
         <div ref={chatEndRef} />
       </div>
 
-      <form onSubmit={handleSend} className="px-4 py-3 border-t border-[#24303f] flex gap-2">
+      <form onSubmit={handleSend} className="p-3 bg-[#1e2b38] border-t border-[#101921] flex gap-2 items-center">
         <input
           type="text"
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
-          placeholder="Напишите задачу (напр: Сделай макет до вечера)..."
+          placeholder="Напишите задачу в свободной форме..."
           className="flex-1 bg-[#24303f] text-white text-sm px-4 py-2.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2481cc] placeholder:text-gray-500"
         />
         <button
           type="submit"
-          className="bg-[#2481cc] text-white p-2.5 rounded-lg hover:bg-[#1a6bb0] transition"
+          className="p-2.5 bg-[#2481cc] hover:bg-[#288ece] text-white rounded-lg transition"
         >
-          <Send className="w-5 h-5" />
+          <Send size={18} />
         </button>
       </form>
     </div>
